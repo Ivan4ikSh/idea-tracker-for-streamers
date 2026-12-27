@@ -1,0 +1,9 @@
+# Runtime & user config
+config.json
+logs/
+__pycache__/
+*.pyc
+*.pyo
+
+# Unpacked release staging copy (keep only the zipped release archive)
+release/SmartStream/

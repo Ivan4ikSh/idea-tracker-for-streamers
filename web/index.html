@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartStream</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-name">SmartStream</div>
+        <div class="status-pill" id="connectionPill">Нет источников</div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-head">
+          <span class="sidebar-label">Проекты</span>
+          <button class="sidebar-add-btn" id="btnShowAddBoard" title="Создать новую доску">+ Новая</button>
+        </div>
+
+        <form class="sidebar-inline-form hidden" id="addBoardForm">
+          <input type="text" class="input input-sm" id="newBoardInput" placeholder="Название доски..." autocomplete="off" />
+          <div class="inline-form-actions">
+            <button type="submit" class="btn btn-purple btn-xs">Создать</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="btnCancelAddBoard">Отмена</button>
+          </div>
+        </form>
+
+        <nav class="boards-nav" id="boardsNav"></nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" id="navBanned">
+          <span>Забаненные</span>
+          <span class="nav-badge" id="sidebarBannedCount">0</span>
+        </button>
+        <button class="nav-item" id="navLogs">
+          <span>Логи</span>
+        </button>
+        <button class="nav-item" id="navSettings">
+          <span>Настройки</span>
+        </button>
+        <button class="nav-item" id="btnOpenTutorial">
+          <span>Обучение</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- View 1: Active Project Board -->
+      <section class="view-pane" id="viewBoard">
+        <header class="view-header">
+          <div class="view-header-row">
+            <div class="view-header-title-wrap">
+              <h1 class="view-title" id="boardTitle">Проект</h1>
+            </div>
+
+            <div class="view-header-right">
+              <div class="mode-switch" role="group" aria-label="Режим отображения">
+                <button class="mode-btn active" data-mode="simple">Простой</button>
+                <button class="mode-btn" data-mode="detailed">Подробный</button>
+              </div>
+              <button class="btn btn-secondary btn-sm chat-toggle-btn" id="btnOpenTestChat">Отобразить чат</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Detailed Mode Content -->
+        <div class="mode-container hidden" id="detailedContainer">
+          <div class="board-toolbar">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="inbox">
+                Входящие <span class="tab-count" id="countInbox">0</span>
+              </button>
+              <button class="tab" data-tab="in_progress">
+                В работе <span class="tab-count" id="countInProgress">0</span>
+              </button>
+              <button class="tab" data-tab="accepted">
+                Принятые <span class="tab-count" id="countAccepted">0</span>
+              </button>
+              <button class="tab" data-tab="rejected">
+                Отклонённые <span class="tab-count" id="countRejected">0</span>
+              </button>
+            </div>
+
+            <div class="toolbar-filters">
+              <button class="btn btn-secondary btn-sm" id="btnGroupColors">Группировать по цветам</button>
+              <input type="text" class="input input-sm" id="searchInput" placeholder="Поиск..." />
+              <select class="select" id="sortSelect">
+                <option value="color" selected>По цвету</option>
+                <option value="stable">По порядку</option>
+                <option value="votes">По повторам</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ideas-scroll">
+            <div class="ideas-list" id="ideasList"></div>
+          </div>
+        </div>
+
+        <!-- Simple Mode Content -->
+        <div class="mode-container" id="simpleContainer">
+          <div class="ideas-scroll">
+            <div class="simple-layout">
+              <!-- Queue Focus Card -->
+              <div class="simple-queue-section">
+                <div class="section-head-row">
+                  <span class="section-label">Очередь входящих</span>
+                  <span class="queue-counter" id="simpleQueueCount">В очереди: 0</span>
+                </div>
+                <div id="simpleCurrentCard"></div>
+              </div>
+
+              <!-- Accepted / In Work / Rejected List -->
+              <div class="simple-list-section">
+                <div class="simple-subbar">
+                  <div class="tabs">
+                    <button class="tab active" data-simple-tab="in_progress">
+                      В работе <span class="tab-count" id="simpleCountInProgress">0</span>
+                    </button>
+                    <button class="tab" data-simple-tab="accepted">
+                      Принятые <span class="tab-count" id="simpleCountAccepted">0</span>
+                    </button>
+                    <button class="tab" data-simple-tab="rejected">
+                      Отклонённые <span class="tab-count" id="simpleCountRejected">0</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="ideas-list" id="simpleIdeasList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Global Banned Users -->
+      <section class="view-pane hidden" id="viewBanned">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Забаненные пользователи</h1>
+            <div class="view-subtitle">Бан действует только внутри SmartStream и распространяется на все проекты.</div>
+          </div>
+        </header>
+
+        <div class="page-scroll">
+          <div class="page-container">
+            <div class="panel">
+              <div class="panel-title">Добавить пользователя в бан</div>
+              <form class="row-form" id="manualBanForm">
+                <input type="text" class="input" id="manualBanInput" placeholder="Ник пользователя..." autocomplete="off" />
+                <button type="submit" class="btn btn-red">Забанить</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Список забаненных <span class="muted" id="bannedPageCount">(0)</span></div>
+              <div class="banned-table" id="bannedList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 3: Live Logs -->
+      <section class="view-pane hidden" id="viewLogs">
+        <header class="view-header">
+          <div class="view-header-row">
+            <div>
+              <h1 class="view-title">Логи событий</h1>
+              <div class="view-subtitle" id="logFilePath">Файл: D:\SmartStream\logs\smartstream.log</div>
+            </div>
+            <div class="toolbar-filters">
+              <select class="select" id="logCategorySelect">
+                <option value="ALL" selected>Все категории</option>
+                <option value="IDEA">IDEA (идеи и дубли)</option>
+                <option value="TWITCH">TWITCH</option>
+                <option value="CHAT">CHAT (шум)</option>
+                <option value="BOARD">BOARD (проекты)</option>
+                <option value="BAN">BAN</option>
+                <option value="SETTINGS">SETTINGS</option>
+                <option value="EMULATOR">EMULATOR</option>
+                <option value="SYSTEM">SYSTEM</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="btnClearLogs">Очистить</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="logs-scroll" id="logsFeed"></div>
+      </section>
+
+      <!-- View 4: Settings -->
+      <section class="view-pane hidden" id="viewSettings">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Настройки</h1>
+            <div class="view-subtitle">Подключение чатов, редактирование палитры цветов и тестовый режим.</div>
+          </div>
+        </header>
+
+        <div class="page-scroll">
+          <div class="page-container">
+            <!-- Chat Link (single stream) -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Ссылка на чат (Twitch)</div>
+                  <div class="panel-desc">Подключение без API-ключей. Сообщения идут в выбранный слева проект.</div>
+                </div>
+              </div>
+
+              <form class="row-form" id="channelForm">
+                <input type="text" class="input" id="channelInput" placeholder="https://twitch.tv/channelname" autocomplete="off" />
+                <button type="submit" class="btn btn-purple" id="btnConnectChannel">Сохранить</button>
+              </form>
+
+              <div class="channel-status-line hidden" id="channelStatusLine">
+                <span class="dot" id="channelStatusDot"></span>
+                <span id="channelStatusText"></span>
+              </div>
+            </div>
+
+            <!-- Trigger Word -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Триггер-слово для идей</div>
+                  <div class="panel-desc">Любое сообщение, начинающееся с этого слова, гарантированно попадает в пул идей.</div>
+                </div>
+              </div>
+              <form class="row-form" id="triggerForm">
+                <input type="text" class="input" id="triggerWordInput" placeholder="!idea" autocomplete="off" />
+                <button type="submit" class="btn btn-purple">Сохранить</button>
+              </form>
+            </div>
+
+            <!-- Dynamic Color Palette Editor -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Палитра подсветки идей</div>
+                  <div class="panel-desc">Добавляйте любое количество цветов (от 1 до 9). При группировке более высокие уровни поднимаются наверх.</div>
+                </div>
+                <div class="panel-head-actions">
+                  <button class="btn btn-secondary btn-sm" id="btnAddPaletteRule">+ Добавить цвет</button>
+                  <button class="btn btn-ghost btn-sm" id="btnResetPalette">Сбросить</button>
+                </div>
+              </div>
+
+              <div class="palette-list" id="paletteList"></div>
+
+              <div class="palette-base-row">
+                <span class="rule-label">Базовый цвет (остальные идеи)</span>
+                <input type="color" class="color-picker" id="paletteBaseColor" value="#9146FF" />
+              </div>
+            </div>
+
+            <!-- Test Mode -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Тестовый режим (эмуляция чата)</div>
+                  <div class="panel-desc">Только для проверки. В рабочем режиме окно тестового чата скрыто.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="chkTestMode" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="test-controls hidden" id="testControls">
+                <div class="test-controls-row">
+                  <button class="btn btn-purple btn-sm" id="btnToggleEmu">Старт</button>
+                  <select class="select" id="speedSelect">
+                    <option value="slow">Медленно</option>
+                    <option value="normal" selected>Норма</option>
+                    <option value="chaos">Быстро</option>
+                  </select>
+                  <button class="btn btn-secondary btn-sm" id="btnBurst">+5 сообщений</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Board Management -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Управление доской</div>
+                  <div class="panel-desc">Удаляет все идеи и счётчики в текущем выбранном проекте.</div>
+                </div>
+                <button class="btn btn-red btn-sm" id="btnResetBoard">Очистить текущую доску</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Live / Test Chat Drawer -->
+  <aside class="test-drawer hidden" id="testDrawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title">Чат (проверка парсинга)</div>
+        <div class="drawer-sub">Показывает, как фильтр размечает сообщения</div>
+      </div>
+    </div>
+
+    <div class="chat-feed" id="chatFeed"></div>
+
+    <form class="chat-composer hidden" id="chatForm">
+      <div class="composer-row">
+        <select class="select select-xs" id="userRole">
+          <option value="VIP" selected>VIP</option>
+          <option value="SUB">SUB</option>
+          <option value="MOD">MOD</option>
+          <option value="VIEWER">Зритель</option>
+        </select>
+        <input type="text" class="input input-sm" id="chatInput" placeholder="Написать тестовую идею..." autocomplete="off" />
+        <button type="submit" class="btn btn-purple btn-sm">Отправить</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Onboarding Tutorial Modal -->
+  <div class="modal-backdrop hidden" id="tutorialModal">
+    <div class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+      <div class="tutorial-top">
+        <span class="tutorial-step" id="tutStepLabel">Шаг 1 из 4</span>
+        <button class="btn btn-ghost btn-xs" id="btnTutSkip">Пропустить</button>
+      </div>
+      <h2 class="tutorial-title" id="tutTitle"></h2>
+      <div class="tutorial-body" id="tutBody"></div>
+      <div class="tutorial-dots" id="tutDots"></div>
+      <div class="tutorial-footer">
+        <button class="btn btn-ghost btn-sm" id="btnTutPrev">Назад</button>
+        <button class="btn btn-purple btn-sm" id="btnTutNext">Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
